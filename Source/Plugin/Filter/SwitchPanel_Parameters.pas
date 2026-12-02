@@ -11,7 +11,7 @@ uses
 
 // DLL 所有の設定項目を AviUtl2 の表示順で登録する。
 procedure RegisterPanelParameters;
-// 現在フレームのホスト設定を値としてコピーする。
+// 現在フレームのホスト設定を値としてコピーする。設定ポインターは保持しない。
 procedure ReadPanelSettings(out Settings: TPanelSettings);
 
 implementation
@@ -46,6 +46,7 @@ const
 var
   BasicGroup, LayoutGroup, OperationGroup, ColorGroup: TFILTER_ITEM_GROUP;
   KindItem, LayoutItem: TFILTER_ITEM_SELECT;
+  ThicknessTrack: TFILTER_ITEM_TRACK;
   OperationItems, LampItems: array[TPanelSlot] of TFILTER_ITEM_TRACK;
   PanelColorItem: TFILTER_ITEM_COLOR;
   ColorItems: array[TPanelSlot,pcSwitch..pcLamp] of TFILTER_ITEM_COLOR;
@@ -71,6 +72,7 @@ begin
   AddSelect(KindItem,'スイッチの種類',KindOptions[Ord(DefaultSwitchKind)].Value,@KindOptions[0]);
   AddGroup(LayoutGroup,'配置設定',1);
   AddSelect(LayoutItem,'スイッチ配置',Ord(plSingle),@LayoutOptions[0]);
+  AddTrack(ThicknessTrack,'厚み',DefaultThicknessPercent,MinThicknessPercent,MaxThicknessPercent,1);
   AddGroup(OperationGroup,'操作設定',1);
   // 標準の中間点・移動方法でタイミングを指定できる。描画は常に二値で評価する。
   AddTrack(OperationItems[psA],'操作A',0,0,1,1);
@@ -105,6 +107,11 @@ var
 begin
   Settings := Default(TPanelSettings);
   Settings.Kind := DefaultSwitchKind;
+  // 未指定の初期値や不正な補間値でも正の倍率を渡す。
+  Settings.ThicknessScale := 1;
+  if not IsNan(ThicknessTrack.Value) and not IsInfinite(ThicknessTrack.Value) then
+    Settings.ThicknessScale := EnsureRange(ThicknessTrack.Value,
+      MinThicknessPercent,MaxThicknessPercent)/DefaultThicknessPercent;
   for Kind := Low(TSwitchKind) to High(TSwitchKind) do
     if KindOptions[Ord(Kind)].Value = KindItem.Value then
     begin

@@ -19,6 +19,7 @@ type
   TPanelSettings = record
     Kind: TSwitchKind;
     Layout: TPanelLayout;
+    ThicknessScale: Single;  // 種類別の土台厚に対する倍率。
     Operated, Lit: array[TPanelSlot] of Boolean;
     PanelColor: Cardinal;
     ButtonColors: array[TPanelSlot] of TPanelButtonColors;
@@ -26,6 +27,9 @@ type
 
 const
   DefaultSwitchKind = skHeisei;
+  DefaultThicknessPercent = 100;
+  MinThicknessPercent = 10;
+  MaxThicknessPercent = 300;
   // この値の色欄は、選択中の種類に定めた標準色を使う。
   DefaultPanelColors: TPanelPalette = ($E6DFCD, $F2ECDC, $85ED89);
 

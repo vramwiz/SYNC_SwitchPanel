@@ -53,7 +53,7 @@ cmd /c 'call "C:\Program Files (x86)\Embarcadero\Studio\37.0\bin\rsvars.bat" && 
 
 ## Setup
 
-WeatherFX の Setup を、ZIP・カタログを含めて同一内容でコピーした。フォルダー内の配布物と手順は WeatherFX 用のため、SwitchPanel の配布を準備する段階で対応する。
+Setup は SwitchPanel 専用。make_release_zip.bat が製品専用フォルダー付きの ZIP を作成し、カタログの AUF2 ハッシュを更新する。ZIP とカタログを GitHub Releases に添付する。
 
 ## 2026-12-02 初回実装・検査
 
@@ -79,3 +79,15 @@ WeatherFX の Setup を、ZIP・カタログを含めて同一内容でコピー
 - 色設定は土台共通、A・B 個別の本体色と表示灯色。旧共通色は個別色が既定値の欄で読み継ぐ。単独は A、2連縦は上が A、2連横は左が A。
 - Win64 Debug / Release は警告0・エラー0。実際の AUF2 を模擬ホストで読み込み、全9種類・3配置、色の独立性、押下と点灯の独立性、平成・令和の表示色を検査した。構成間で送出頂点76ケースが一致し、対象外の4種類の30ケースは前版と一致した。
 - Release は C:\ProgramData\aviutl2\Plugin\SYNC_SwitchPanel に配置し、配置後の AUF2 も検査した。SHA-256 は 35BB7D3556EFE1EABC3B9548B628677AD795EC99B1E8432637371DA606461E0F。確認画像とログは Win64/Verification/PushButtonUpdate。AviUtl2 本体での画面表示は未確認。
+
+## 2026-12-02 令和の赤表示・厚み設定
+
+- 令和の表示 0 は明るい赤の点灯。レンズ面を少し広げ、正面でも赤が見えるようにした。表示 1 は既定で緑。表示灯は操作 A/B と独立する。
+- 配置設定に「厚み」を追加。既定は100%、範囲は10〜300%。種類に応じた土台と筐体を正面 Z=0 から背面方向へ伸縮し、スイッチ、ねじ、正面の継ぎ目は同じ位置に描画する。
+- Win64 Debug / Release は警告0・エラー0。全9種類・3配置で厚みを変更し、正面寸法、部品位置、法線と面の向きを確認した。構成間で82ケースが一致し、令和以外の100%設定67ケースは前版と一致した。
+- 配置済み AUF2 の模擬ホスト検査に合格した。SHA-256 は 7A4C628E0C8B512D1CF39509CFCDC54D175642A9CE8C08CC2842BBAF69FCEEF5。出力と確認画像は Win64/Verification/ThicknessUpdate。AviUtl2 本体での表示は未確認。
+
+## 2026-12-02 v1.0.0
+
+- 正式初版。案内用 README に9種類の描画例を追加し、登録情報・README・配布物で GPL-3.0-only を表示した。
+- 配布は SYNC_SwitchPanel.zip と SYNC_SwitchPanel.catalog.json。ライセンス全文、共通基盤の案内、描画例を同梱する。

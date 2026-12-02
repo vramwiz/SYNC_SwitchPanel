@@ -1,12 +1,12 @@
 [
     {
-        "id":  "VRAMWIZ.SYNC_WeatherFX",
-        "name":  "天気演出",
+        "id":  "VRAMWIZ.SYNC_SwitchPanel",
+        "name":  "スイッチパネル",
         "type":  "フィルタプラグイン",
-        "summary":  "空・雲・雨・雪などを組み合わせ、時刻や風で変わる天気を描画",
-        "description":  "https://raw.githubusercontent.com/vramwiz/SYNC_WeatherFX/refs/heads/main/README.md",
+        "summary":  "照明や押しボタン9種類を3Dで描画",
+        "description":  "https://raw.githubusercontent.com/vramwiz/SYNC_SwitchPanel/refs/heads/main/README.md",
         "author":  "VRAMの魔術師",
-        "repoURL":  "https://github.com/vramwiz/SYNC_WeatherFX/",
+        "repoURL":  "https://github.com/vramwiz/SYNC_SwitchPanel/",
         "licenses":  [
                          {
                              "type":  "GPL-3.0",
@@ -21,9 +21,9 @@
                          }
                      ],
         "tags":  [
-          "天気",
-          "空"
-        ],
+                     "カスタムオブジェクト",
+                     "立体"
+                 ],
         "dependencies":  [
 
                          ],
@@ -35,8 +35,8 @@
                                          "direct":  null,
                                          "github":  {
                                                         "owner":  "vramwiz",
-                                                        "repo":  "SYNC_WeatherFX",
-                                                        "pattern":  "^SYNC_WeatherFX\\.zip$"
+                                                        "repo":  "SYNC_SwitchPanel",
+                                                        "pattern":  "^SYNC_SwitchPanel\\.zip$"
                                                     }
                                      },
                           "install":  [
@@ -48,25 +48,25 @@
                                           },
                                           {
                                               "action":  "copy",
-                                              "from":  "{tmp}/SYNC_WeatherFX",
-                                              "to":  "{pluginsDir}/SYNC_WeatherFX"
+                                              "from":  "{tmp}/SYNC_SwitchPanel",
+                                              "to":  "{pluginsDir}/SYNC_SwitchPanel"
                                           }
                                       ],
                           "uninstall":  [
                                             {
                                                 "action":  "delete",
-                                                "path":  "{pluginsDir}/SYNC_WeatherFX"
+                                                "path":  "{pluginsDir}/SYNC_SwitchPanel"
                                             }
                                         ]
                       },
         "version":  [
                         {
                             "version":  "v1.0.0",
-                            "release_date":  "2026-11-18",
+                            "release_date":  "2026-12-02",
                             "file":  [
                                          {
-                                             "path":  "{pluginsDir}/SYNC_WeatherFX/SYNC_WeatherFX.auf2",
-                                             "XXH3_128":  "6f33ddf8313e55db886197cf7ae667d2"
+                                             "path":  "{pluginsDir}/SYNC_SwitchPanel/SYNC_SwitchPanel.auf2",
+                                             "XXH3_128":  "d35d9238ca93802d3a9beb362b76e462"
                                          }
                                      ]
                         }

@@ -23,12 +23,18 @@ uses
   System.SysUtils, System.SyncObjs, Winapi.Windows, PluginFilterTable,
   SwitchPanel_Renderer, SwitchPanel_Settings, SwitchPanel_Parameters;
 
+const
+  PluginInformation = 'スイッチパネル / SYNC_SwitchPanel v1.0.0'#13#10
+    + 'Copyright (c) 2026 VRAMの魔術師'#13#10
+    + 'GNU General Public License v3.0 (GPL-3.0-only)';
+
 type
   TPanelSession = class
   private
     FLock: TCriticalSection;
     FRenderer: TPanelRenderer;
   public
+    // エフェクトの寿命に合わせて描画バッファと排他ロックを所有する。
     constructor Create;
     destructor Destroy; override;
     // ホストの現在値を借用し、インスタンス固有のバッファを排他更新する。
@@ -105,7 +111,7 @@ begin
   Result := GetPluginTable;
   if TableRegistered then Exit;
   SetupPluginTable(FILTER_FLAG_VIDEO or FILTER_FLAG_INPUT or FILTER_FLAG_USERDATA,
-    'スイッチパネル','SYNC','スイッチパネル / SYNC_SwitchPanel v0.1.0',PanelProcVideo,nil);
+    'スイッチパネル','SYNC',PluginInformation,PanelProcVideo,nil);
   RegisterPanelParameters;
   Result^.Func_Create := PanelCreate;
   Result^.Func_Destroy := PanelDestroy;

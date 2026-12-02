@@ -15,7 +15,8 @@ type
   end;
 
   TPanelPlate = record
-    Mesh: TPanelMesh;
+    Mesh: TPanelMesh;  // 前面は Z=0。後方にだけ厚みを持つ。
+    FrontDetails: TPanelMesh;  // ねじと継ぎ目は土台の厚み変更から独立する。
     Width, Height: Integer;
     Centers: array[TPanelSlot] of TPanelVector;
   end;
@@ -24,7 +25,7 @@ type
     Fixed, Control, Lamp: TPanelMesh;
     Pose: array[Boolean] of TControlPose;
     LampMoves, LampCoversFace: Boolean;
-    LampOffColor: Cardinal;  // 0 のときは種類・色設定に対応する表示灯の色。
+    ZeroDisplayColor: Cardinal;  // 非ゼロの場合、表示が 0 のときにこの色で点灯する。
   end;
 
   TPanelModel = record
@@ -34,7 +35,7 @@ type
     ButtonColors: array[TPanelSlot] of TPanelButtonColors;
   end;
 
-// すべての配置で使う静的メッシュを生成し、Model に所有権を渡す。
+// 種類別の土台、可動部、レンズを生成する。Model が配列を所有し、描画時は共有して読み取る。
 procedure BuildPanelModel(Kind: TSwitchKind; out Model: TPanelModel);
 
 implementation
@@ -161,6 +162,7 @@ begin
       end;
   end;
   if (Kind = skEmergency) and (Layout <> plVertical) then CenterY := -24;
+  // 正面の原点を基準に、A を上または左へ、B を反対側へ配置する。
   Plate.Centers[psA] := Vec(-OffsetX,CenterY-OffsetY,0);
   Plate.Centers[psB] := Vec(OffsetX,CenterY+OffsetY,0);
   Plate.Width := 2*W;
@@ -182,6 +184,8 @@ begin
     skEmergency:
       Box(Mesh,0,0,W-0.65,H-0.65,Radius-0.5,Style.Depth-0.7,34,2.1,$DFDFDF);
   end;
+  Plate.Mesh := Mesh.TakeMesh;
+
   if (Kind = skHeisei) and (Layout = plSingle) then
   begin
     Mesh.Tint := pcFixed;
@@ -200,7 +204,7 @@ begin
     Screw(Mesh,0,-H+Style.Bevel+8);
     Screw(Mesh,0,H-Style.Bevel-8);
   end;
-  Plate.Mesh := Mesh.TakeMesh;
+  Plate.FrontDetails := Mesh.TakeMesh;
 end;
 
 procedure Mount(var Mesh: TPanelMeshBuilder; X,Y, HalfWidth,HalfHeight,Radius,
@@ -396,10 +400,10 @@ begin
 
   Mesh.Tint := pcLamp;
   Mesh.Finish := pfLens;
-  Box(Mesh,-21.48,0,1.6,1.17,0.5,Face-0.44,Face-0.25,0.07,FullColor);
+  Box(Mesh,-20.65,0,2.4,1.24,0.65,Face-0.52,Face-0.25,0.08,FullColor);
   Module.Lamp := Mesh.TakeMesh;
   Module.LampMoves := True;
-  Module.LampOffColor := $ED262C;
+  Module.ZeroDisplayColor := $F32D27;
 end;
 
 procedure FinishLuminousButton(var Mesh: TPanelMeshBuilder; var Module: TSwitchModule;
@@ -407,6 +411,7 @@ procedure FinishLuminousButton(var Mesh: TPanelMeshBuilder; var Module: TSwitchM
 begin
   Module.Lamp := Mesh.TakeMesh;
   Module.LampMoves := True;
+  // ボタン全面を同じ形状で描き、表示値で材質の色と発光だけを切り替える。
   Module.LampCoversFace := True;
   PressPose(Module,Travel,PressedShade);
 end;

@@ -17,6 +17,7 @@ type
 
   TPanelRenderer = class
   private
+    // インスタンス固有の送出用頂点。カメラ深度を使えない場合にだけ整列済み配列を作る。
     FVertices, FSorted: TArray<TVertexColorNorm>;
     FDepthItems: TArray<TPanelDepthItem>;
     FVertexCount: Integer;
@@ -24,7 +25,8 @@ type
     FSortedAxis: TPanelVector;
     FPrepared, FSortedValid: Boolean;
     procedure AddMesh(const Mesh: TPanelMesh; const Center: TPanelVector;
-      const Pose: TControlPose; const Palette: TPanelPalette; Lit: Boolean);
+      const Pose: TControlPose; const Palette: TPanelPalette; Lit: Boolean;
+      DepthScale: Single = 1);
     procedure Assemble(const Settings: TPanelSettings);
     procedure SortForOutput(const Axis: TPanelVector);
   public
@@ -88,7 +90,7 @@ begin
   Result := (A.Kind = B.Kind) and (A.Layout = B.Layout) and
     (A.Operated[psA] = B.Operated[psA]) and (A.Operated[psB] = B.Operated[psB]) and
     (A.Lit[psA] = B.Lit[psA]) and (A.Lit[psB] = B.Lit[psB]) and
-    (A.PanelColor = B.PanelColor) and
+    (A.ThicknessScale = B.ThicknessScale) and (A.PanelColor = B.PanelColor) and
     (A.ButtonColors[psA][pcSwitch] = B.ButtonColors[psA][pcSwitch]) and
     (A.ButtonColors[psA][pcLamp] = B.ButtonColors[psA][pcLamp]) and
     (A.ButtonColors[psB][pcSwitch] = B.ButtonColors[psB][pcSwitch]) and
@@ -111,7 +113,7 @@ begin
 end;
 
 procedure TPanelRenderer.AddMesh(const Mesh: TPanelMesh; const Center: TPanelVector;
-  const Pose: TControlPose; const Palette: TPanelPalette; Lit: Boolean);
+  const Pose: TControlPose; const Palette: TPanelPalette; Lit: Boolean; DepthScale: Single);
 const
   // AviUtl2 は画面上で時計回りを表面として扱う。
   HostOrder: array[0..2] of Integer = (0,2,1);
@@ -122,9 +124,11 @@ var
   V: ^TVertexColorNorm;
   N, Color: TPanelVector;
   X, Y, Z, PitchSin, PitchCos, YawSin, YawCos, Light, Glint: Single;
+  InverseDepth, InverseNormalLength: Single;
 begin
   SinCos(Pose.Pitch,PitchSin,PitchCos);
   SinCos(Pose.Yaw,YawSin,YawCos);
+  InverseDepth := 1/DepthScale;
   for I := 0 to High(Mesh) do
   begin
     Face := @Mesh[I];
@@ -135,11 +139,18 @@ begin
       V := @FVertices[FVertexCount];
       Inc(FVertexCount);
       Y := Corner^.Position.Y-Pose.PivotY;
-      Z := Corner^.Position.Z-Pose.PivotZ;
+      Z := Corner^.Position.Z*DepthScale-Pose.PivotZ;
       V^.X := Corner^.Position.X+Center.X;
       V^.Y := Y*PitchCos-Z*PitchSin+Pose.PivotY+Center.Y+Pose.ShiftY;
       V^.Z := Y*PitchSin+Z*PitchCos+Pose.PivotZ+Center.Z+Pose.ShiftZ;
       N := Corner^.Normal;
+      if (DepthScale <> 1) and (N.Z <> 0) and ((N.X <> 0) or (N.Y <> 0)) then
+      begin
+        // 座標を奥行き方向に伸縮した分、法線を逆の倍率で補正する。
+        N.Z := N.Z*InverseDepth;
+        InverseNormalLength := 1/Sqrt(Dot(N,N));
+        N := Vec(N.X*InverseNormalLength,N.Y*InverseNormalLength,N.Z*InverseNormalLength);
+      end;
       N := Vec(N.X,N.Y*PitchCos-N.Z*PitchSin,N.Y*PitchSin+N.Z*PitchCos);
       if Pose.Yaw <> 0 then
       begin
@@ -180,6 +191,7 @@ var
   Slot: TPanelSlot;
   Count, SlotCount: Integer;
   Pose, LampPose: TControlPose;
+  LampLit: Boolean;
 begin
   Model := @Models[Settings.Kind];
   Module := @Model^.Switch;
@@ -199,11 +211,12 @@ begin
     for Slot := Low(TPanelSlot) to High(TPanelSlot) do
       Effective.ButtonColors[Slot][pcLamp] := DefaultPanelColors[pcLamp];
   end;
+  // 描画に使わない B と表示灯の値を除き、同じ頂点列を再利用する。
   if FPrepared and SameSettings(FLastSettings,Effective) then Exit;
 
   Plate := @Model^.Plates[Effective.Layout];
   SlotCount := 1+Ord(Effective.Layout <> plSingle);
-  Count := 3*(Length(Plate^.Mesh)+SlotCount*
+  Count := 3*(Length(Plate^.Mesh)+Length(Plate^.FrontDetails)+SlotCount*
     (Length(Module^.Fixed)+Length(Module^.Control)+Length(Module^.Lamp)));
   if Length(FVertices) < Count then SetLength(FVertices,Count);
   Palette := DefaultPanelColors;
@@ -212,7 +225,8 @@ begin
     Palette[pcPanel] := Model^.PanelColor;
 
   FVertexCount := 0;
-  AddMesh(Plate^.Mesh,Vec(0,0,0),BasePose,Palette,False);
+  AddMesh(Plate^.Mesh,Vec(0,0,0),BasePose,Palette,False,Effective.ThicknessScale);
+  AddMesh(Plate^.FrontDetails,Vec(0,0,0),BasePose,Palette,False);
   for Slot := psA to TPanelSlot(SlotCount-1) do
   begin
     for Color := pcSwitch to pcLamp do
@@ -225,23 +239,27 @@ begin
     AddMesh(Module^.Fixed,Plate^.Centers[Slot],BasePose,Palette,False);
     AddMesh(Module^.Control,Plate^.Centers[Slot],Pose,Palette,False);
     LampPose := BasePose;
+    LampLit := Effective.Lit[Slot];
     if Module^.LampMoves then
     begin
       LampPose := Pose;
-      if Effective.Lit[Slot] or not Module^.LampCoversFace then LampPose.Shade := 1;
+      if LampLit or not Module^.LampCoversFace then LampPose.Shade := 1;
     end;
     if Module^.LampCoversFace then
     begin
-      if not Effective.Lit[Slot] then
+      if not LampLit then
         Palette[pcLamp] := Palette[pcSwitch]
       else if (Effective.ButtonColors[Slot][pcLamp] = DefaultPanelColors[pcLamp]) and
         (Effective.ButtonColors[Slot][pcSwitch] <> DefaultPanelColors[pcSwitch]) and
         ((Palette[pcSwitch] and $C0C0C0) <> 0) then
         Palette[pcLamp] := Palette[pcSwitch];
     end
-    else if not Effective.Lit[Slot] and (Module^.LampOffColor <> 0) then
-      Palette[pcLamp] := Module^.LampOffColor;
-    AddMesh(Module^.Lamp,Plate^.Centers[Slot],LampPose,Palette,Effective.Lit[Slot]);
+    else if not LampLit and (Module^.ZeroDisplayColor <> 0) then
+    begin
+      Palette[pcLamp] := Module^.ZeroDisplayColor;
+      LampLit := True;
+    end;
+    AddMesh(Module^.Lamp,Plate^.Centers[Slot],LampPose,Palette,LampLit);
   end;
   FLastSettings := Effective;
   FPrepared := True;
@@ -274,6 +292,7 @@ begin
   FSortedValid := True;
 end;
 
+// ホストの回転・拡大率から、オブジェクト座標での奥行き方向を求める。
 function DepthAxis(const Output: TOBJECT_IMAGE_PARAM): TPanelVector;
 var
   SX, CX, SY, CY: Double;
